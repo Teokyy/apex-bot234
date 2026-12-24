@@ -24,7 +24,7 @@ export class ModelClient {
 
   async complete(messages: ChatMessage[]): Promise<ChatMessage> {
     if (!this.enabled) throw new Error('AI model is not configured');
-    const endpoint = this.baseUrl.replace(/\\/$/, '') + '/chat/completions';
+    const endpoint = this.baseUrl.replace(/\/$/, '') + '/chat/completions';
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
