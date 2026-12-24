@@ -1,4 +1,17 @@
-export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string | null;
+  tool_call_id?: string;
+  tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>;
+}
+
+export const assistantTools = [
+  { type: 'function', function: { name: 'remember_memory', description: 'Save a durable fact or preference to personal memory when the user asks or it is clearly useful long-term.', parameters: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false } } },
+  { type: 'function', function: { name: 'list_memories', description: 'List saved personal memories.', parameters: { type: 'object', properties: {}, additionalProperties: false } } },
+  { type: 'function', function: { name: 'schedule_reminder', description: 'Create a one-time Telegram reminder relative to now.', parameters: { type: 'object', properties: { delay_minutes: { type: 'integer', minimum: 1, maximum: 525600 }, text: { type: 'string' } }, required: ['delay_minutes', 'text'], additionalProperties: false } } },
+  { type: 'function', function: { name: 'list_reminders', description: 'List pending reminders for this chat.', parameters: { type: 'object', properties: {}, additionalProperties: false } } },
+  { type: 'function', function: { name: 'cancel_reminder', description: 'Cancel a pending reminder by its ID.', parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } } }
+] as const;
 
 export class ModelClient {
   constructor(
@@ -9,22 +22,22 @@ export class ModelClient {
 
   get enabled(): boolean { return Boolean(this.baseUrl && this.model); }
 
-  async reply(messages: ChatMessage[]): Promise<string> {
+  async complete(messages: ChatMessage[]): Promise<ChatMessage> {
     if (!this.enabled) throw new Error('AI model is not configured');
-    const endpoint = this.baseUrl.replace(/\/$/, '') + '/chat/completions';
+    const endpoint = this.baseUrl.replace(/\\/$/, '') + '/chat/completions';
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {})
       },
-      body: JSON.stringify({ model: this.model, messages, temperature: 0.4 }),
+      body: JSON.stringify({ model: this.model, messages, tools: assistantTools, tool_choice: 'auto', temperature: 0.4 }),
       signal: AbortSignal.timeout(45_000)
     });
     if (!response.ok) throw new Error(`Model provider returned HTTP ${response.status}`);
-    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const content = data.choices?.[0]?.message?.content?.trim();
-    if (!content) throw new Error('Model provider returned an empty response');
-    return content;
+    const data = await response.json() as { choices?: Array<{ message?: ChatMessage }> };
+    const message = data.choices?.[0]?.message;
+    if (!message) throw new Error('Model provider returned an empty response');
+    return message;
   }
 }
