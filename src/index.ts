@@ -23,9 +23,9 @@ bot.use(async (ctx, next) => {
 bot.command('start', async ctx => ctx.reply('TEOKY AI на связи. Память, контекст диалогов и напоминания доступны.\n/help — команды.'));
 bot.command('help', async ctx => ctx.reply([
   'Команды TEOKY AI:',
-  '/remember текст — сохранить в память', '/memories — показать память', '/forget ID — удалить запись',
+  '/remember текст — сохранить в память', '/memories — показать память', '/search слова — найти в памяти', '/forget ID — удалить запись',
   '/remind минуты текст — создать напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
-  '/reset — очистить контекст диалога', '',
+  '/reset — очистить контекст диалога', '/status — состояние ассистента', '',
   model.enabled ? 'AI-модель настроена.' : 'AI-модель не подключена. Память и напоминания работают.'
 ].join('\n')));
 
@@ -38,6 +38,22 @@ bot.command('remember', async ctx => {
 bot.command('memories', async ctx => {
   const items = store.listMemories().slice(0, 30);
   await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.text}`).join('\n') : 'Память пока пустая.');
+});
+bot.command('search', async ctx => {
+  const query = ctx.match.trim();
+  if (!query) return void await ctx.reply('Формат: /search ключевые слова');
+  const results = store.searchMemories(query);
+  await ctx.reply(results.length ? results.map(item => `• [${item.id}] ${item.text}`).join('\\n') : 'Ничего не найдено в памяти.');
+});
+bot.command('status', async ctx => {
+  const reminders = store.listPendingReminders(ctx.chat.id);
+  await ctx.reply([
+    'TEOKY AI — статус',
+    `Модель: ${model.enabled ? 'настроена' : 'не подключена'}`,
+    `Записей памяти: ${store.listMemories().length}`,
+    `Напоминаний в ожидании: ${reminders.length}`,
+    'Хранилище: ' + config.dataDir
+  ].join('\\n'));
 });
 bot.command('forget', async ctx => {
   const id = ctx.match.trim();
