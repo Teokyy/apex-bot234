@@ -50,7 +50,7 @@ export class Store {
   }
   listMemories(): MemoryEntry[] { return [...this.state.memories]; }
   searchMemories(query: string): MemoryEntry[] {
-    const terms = query.toLocaleLowerCase('ru-RU').split(/\\s+/).filter(Boolean);
+    const terms = query.toLocaleLowerCase('ru-RU').split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     return this.state.memories
       .map(item => ({ item, score: terms.reduce((score, term) => score + (item.text.toLocaleLowerCase('ru-RU').includes(term) ? 1 : 0), 0) }))
