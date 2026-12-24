@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { Store } from './store.js';
 import { ModelClient, type ChatMessage } from './model.js';
 import { startScheduler } from './scheduler.js';
+import { parseReminderCommand } from './reminder.js';
 
 const store = new Store(config.dataDir);
 await store.init();
@@ -44,11 +45,9 @@ bot.command('forget', async ctx => {
   await ctx.reply(await store.deleteMemory(id) ? 'Удалил.' : 'Запись не найдена.');
 });
 bot.command('remind', async ctx => {
-  const match = ctx.match.trim().match(/^(\d{1,6})\s+([\s\S]+)$/);
-  if (!match) return void await ctx.reply('Формат: /remind 30 проверить задачу');
-  const minutes = Number(match[1]);
-  if (minutes < 1 || minutes > 525600) return void await ctx.reply('Допустимо от 1 минуты до года.');
-  const item = await store.addReminder(match[2], new Date(Date.now() + minutes * 60_000), ctx.chat.id);
+  const parsed = parseReminderCommand(ctx.match);
+  if (!parsed) return void await ctx.reply('Формат: /remind 30 проверить задачу. Допустимо от 1 минуты до года.');
+  const item = await store.addReminder(parsed.text, new Date(Date.now() + parsed.minutes * 60_000), ctx.chat.id);
   await ctx.reply(`Поставил на ${new Date(item.dueAt).toLocaleString('ru-RU')}. ID: ${item.id}`);
 });
 bot.command('tasks', async ctx => {
