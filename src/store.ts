@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { MemoryEntry, Reminder, StoreState } from './types.js';
 
@@ -15,13 +15,15 @@ export class Store {
   }
 
   async init(): Promise<void> {
-    await mkdir(join(this.file, '..'), { recursive: true });
+    await mkdir(dirname(this.file), { recursive: true });
     try {
       const raw = await readFile(this.file, 'utf8');
       const parsed = JSON.parse(raw) as Partial<StoreState>;
       this.state = {
         memories: Array.isArray(parsed.memories) ? parsed.memories : [],
-        reminders: Array.isArray(parsed.reminders) ? parsed.reminders : []
+        reminders: Array.isArray(parsed.reminders)
+          ? parsed.reminders.filter(item => Number.isSafeInteger(item.chatId))
+          : []
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -64,10 +66,10 @@ export class Store {
     });
   }
 
-  async addReminder(text: string, dueAt: Date): Promise<Reminder> {
+  async addReminder(text: string, dueAt: Date, chatId: number): Promise<Reminder> {
     return this.mutate(() => {
       const item: Reminder = {
-        id: randomUUID().slice(0, 8), text: text.trim(),
+        id: randomUUID().slice(0, 8), chatId, text: text.trim(),
         dueAt: dueAt.toISOString(), createdAt: new Date().toISOString(), status: 'pending'
       };
       this.state.reminders.push(item);
