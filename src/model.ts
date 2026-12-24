@@ -8,6 +8,7 @@ export interface ChatMessage {
 export const assistantTools = [
   { type: 'function', function: { name: 'remember_memory', description: 'Save a durable fact or preference to personal memory when the user asks or it is clearly useful long-term.', parameters: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false } } },
   { type: 'function', function: { name: 'list_memories', description: 'List saved personal memories.', parameters: { type: 'object', properties: {}, additionalProperties: false } } },
+  { type: 'function', function: { name: 'search_memories', description: 'Search personal memory by keywords.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } },
   { type: 'function', function: { name: 'schedule_reminder', description: 'Create a one-time Telegram reminder relative to now.', parameters: { type: 'object', properties: { delay_minutes: { type: 'integer', minimum: 1, maximum: 525600 }, text: { type: 'string' } }, required: ['delay_minutes', 'text'], additionalProperties: false } } },
   { type: 'function', function: { name: 'list_reminders', description: 'List pending reminders for this chat.', parameters: { type: 'object', properties: {}, additionalProperties: false } } },
   { type: 'function', function: { name: 'cancel_reminder', description: 'Cancel a pending reminder by its ID.', parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } } }
