@@ -131,3 +131,10 @@ server.listen(config.port, '0.0.0.0');
 startScheduler(bot, store);
 bot.catch(error => console.error('Telegram update failed:', error.error instanceof Error ? error.error.message : 'unknown error'));
 await bot.start();
+
+const shutdown = () => {
+  bot.stop();
+  server.close();
+};
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);
