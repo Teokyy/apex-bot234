@@ -83,4 +83,7 @@ export class Store {
     });
   }
   getConversation(chatId: number): StoredMessage[] { return [...(this.state.conversations[String(chatId)] ?? [])]; }
+  async clearConversation(chatId: number): Promise<void> {
+    await this.mutate(() => { delete this.state.conversations[String(chatId)]; });
+  }
 }
