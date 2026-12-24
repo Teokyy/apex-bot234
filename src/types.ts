@@ -6,6 +6,7 @@ export interface MemoryEntry {
 
 export interface Reminder {
   id: string;
+  chatId: number;
   text: string;
   dueAt: string;
   createdAt: string;
