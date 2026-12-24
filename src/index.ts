@@ -44,7 +44,7 @@ bot.command('forget', async ctx => {
   await ctx.reply(await store.deleteMemory(id) ? 'Удалил.' : 'Запись не найдена.');
 });
 bot.command('remind', async ctx => {
-  const match = ctx.match.trim().match(/^(\\d{1,6})\\s+([\\s\\S]+)$/);
+  const match = ctx.match.trim().match(/^(\d{1,6})\s+([\s\S]+)$/);
   if (!match) return void await ctx.reply('Формат: /remind 30 проверить задачу');
   const minutes = Number(match[1]);
   if (minutes < 1 || minutes > 525600) return void await ctx.reply('Допустимо от 1 минуты до года.');
