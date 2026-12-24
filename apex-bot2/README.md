@@ -1,39 +1,47 @@
-# 🤖 Telegram Авто-Постер & Бот Дней Рождения
+# TEOKY AI
 
-Добро пожаловать! Данное приложение было успешно перенесено из фонового скрипта Python в полноценное интерактивное веб-приложение на базе **Full-Stack Node.js (Vite + React + Express)**.
+Always-on personal AI assistant with Telegram as its primary interface.
 
-Оно оснащено удобной веб-панелью управления, которая позволяет в реальном времени отслеживать статус бота, редактировать дни рождения персонажей, безопасно настраивать ключи доступа и просматривать логи.
+> This branch is the clean rebuild track for TEOKY AI. The legacy Telegram auto-poster remains on `main`; no existing deployment or data is changed by this branch.
 
----
+## Goals
 
-## 🌟 Основные возможности
+- Telegram-first assistant interface.
+- Persistent, inspectable long-term memory.
+- Scheduled jobs and proactive check-ins.
+- Tool-based work across GitHub and approved services.
+- Cloud deployment with persistent storage mounted at `/data`.
+- Secure-by-default access: allowlisted Telegram user IDs, no public admin UI, secrets only in environment variables.
+- No paid model provider enabled by default.
 
-- ⚡ **Консоль управления в реальном времени**: Включайте/выключайте бота одной кнопкой, запускайте немедленную ручную проверку RSS-лент и отслеживайте время следующего запуска.
-- 📺 **AI-Локализатор публикаций**: Интегрируется с **Google Gemini API** (через `gemini-2.5-flash`) или **Cerebras / другими OpenAI-совместимыми эндпоинтами** (`gemma-4-31b`) для генерации естественных обзоров аниме и игр на русском языке с использованием заданных промптов-персон.
-- 🎮 **Интеграция с магазином Steam**: Автоматически ищет цены и ссылки на Steam для игровых публикаций.
-- 🎂 **Поздравления аниме-персонажей с Днем Рождения**: Автоматически проверяет календарь и публикует красивые посты с поздравлениями в канал `@animuds`, когда наступает день рождения персонажа из базы данных.
-- 📅 **Интерактивный менеджер календаря**: Полный CRUD-интерфейс на панели управления для поиска, добавления и удаления именинников из базы данных.
-- 📂 **Надежное локальное хранение**: База данных дней рождения и история опубликованных постов сохраняются непосредственно внутри контейнера.
+## Architecture (initial)
 
----
+1. **Gateway** — Telegram updates, identity checks, command routing.
+2. **Agent runtime** — model adapter and bounded tool execution.
+3. **Memory** — structured user/project memory stored under `/data`.
+4. **Scheduler** — durable scheduled jobs and event-driven checks.
+5. **Integrations** — explicit, permission-scoped adapters (GitHub first).
+6. **Operations** — health checks, structured logs, backup/restore.
 
-## 🛠️ Настройка и переменные окружения
+## Configuration
 
-Вы можете настроить ключи авторизации напрямую через вкладку **Конфигурация .env** на панели управления или задав переменные окружения:
+Copy `.env.example` to a local environment file or configure variables in the cloud host. Never commit real tokens or API keys.
 
-- `TG_BOT_TOKEN`: API-токен вашего Telegram-бота (полученный у `@BotFather`).
-- `GEMINI_API_KEY`: Ваш API-ключ Google AI Studio Gemini (рекомендуется для высокоточного перевода и адаптации текста).
-- `LLM_API_KEY`: Ключ API для Cerebras или другого стороннего LLM-провайдера (опционально).
-- `CHECK_INTERVAL`: Задержка в секундах между автоматическими проверками лент (по умолчанию `600` секунд / 10 минут).
-- `MAX_AGE_HOURS`: Максимальный возраст статей для публикации в часах (по умолчанию `48` часов).
+Required for Telegram:
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_ALLOWED_USER_IDS`
 
----
+Model configuration is intentionally left unset until a no-cost option is verified and approved.
 
-## 🖥️ Команды разработки и сборки
+## Development status
 
-- **Запуск сервера разработки**: `npm run dev` (запускает full-stack приложение на Порту 3000)
-- **Компиляция рабочей версии**: `npm run build` (собирает фронтенд в папку `dist/` и компилирует сервер)
-- **Запуск рабочей версии**: `npm run start` (запускает скомпилированный сервер)
+This branch is the foundation and design track. Deployment is not configured. Do not deploy the legacy `main` branch as TEOKY AI.
 
----
-*С любовью перенесено и упаковано в AI Studio. 💖*
+## Security principles
+
+- Reject messages from users not on the allowlist.
+- Never expose the control plane or setup wizard publicly.
+- Require confirmation for destructive or external side-effect actions.
+- Redact secrets from logs.
+- Keep persistent state in `/data`, not in the container filesystem.
+- Treat inbound messages and fetched content as untrusted input.
