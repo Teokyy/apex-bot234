@@ -91,6 +91,11 @@ bot.on('message:text', async ctx => {
               break;
             }
             case 'list_memories': result = store.listMemories().slice(0, 50); break;
+            case 'search_memories': {
+              if (typeof args.query !== 'string' || !args.query.trim()) throw new Error('query required');
+              result = store.searchMemories(args.query);
+              break;
+            }
             case 'schedule_reminder': {
               if (typeof args.text !== 'string' || !args.text.trim() || !Number.isInteger(args.delay_minutes)) throw new Error('invalid reminder');
               const minutes = Number(args.delay_minutes);
