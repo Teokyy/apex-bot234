@@ -65,3 +65,18 @@ describe('Conversation history', () => {
     assert.equal(store.getConversation(101)[0]?.content, '6');
   });
 });
+
+describe('Memory search', () => {
+  it('ranks memories by matching keywords', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    await store.addMemory('Apex simracing center in Yekaterinburg');
+    await store.addMemory('Anime news Telegram channel');
+    await store.addMemory('Apex business monthly rent and expenses');
+    const results = store.searchMemories('Apex business');
+    assert.equal(results.length, 2);
+    assert.equal(results[0]?.text, 'Apex business monthly rent and expenses');
+  });
+});
