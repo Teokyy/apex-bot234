@@ -37,3 +37,31 @@ describe('Store', () => {
     assert.equal(saved.reminders[0].status, 'sent');
   });
 });
+
+describe('Conversation history', () => {
+  it('keeps chat histories isolated and can clear one chat', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    await store.appendConversation(101, { role: 'user', content: 'hello', createdAt: new Date().toISOString() });
+    await store.appendConversation(202, { role: 'user', content: 'private', createdAt: new Date().toISOString() });
+    assert.equal(store.getConversation(101).length, 1);
+    assert.equal(store.getConversation(202)[0]?.content, 'private');
+    await store.clearConversation(101);
+    assert.equal(store.getConversation(101).length, 0);
+    assert.equal(store.getConversation(202).length, 1);
+  });
+
+  it('limits conversation history to the most recent 24 messages', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    for (let i = 0; i < 30; i++) {
+      await store.appendConversation(101, { role: 'user', content: String(i), createdAt: new Date().toISOString() });
+    }
+    assert.equal(store.getConversation(101).length, 24);
+    assert.equal(store.getConversation(101)[0]?.content, '6');
+  });
+});
