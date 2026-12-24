@@ -5,17 +5,19 @@ Cloud-first personal AI assistant. Telegram is the primary interface.
 This is a clean rebuild on branch `teoky-ai`. The legacy project remains untouched on `main`.
 
 ## Current scope
-- Telegram bot with strict user allowlist.
-- Persistent JSON memory and scheduled reminders under `/data`.
-- Provider-agnostic OpenAI-compatible model adapter; no provider or paid API is enabled by default.
+- Telegram bot protected by a numeric user allowlist.
+- Persistent long-term memory and per-chat conversation history under `/data`.
+- One-time reminders with persistent scheduling and Telegram delivery.
+- OpenAI-compatible chat-completions adapter with function calling.
+- Built-in tools for saving/searching memory and creating/listing/cancelling reminders.
 - Health endpoint for cloud hosting.
-- Safe tool execution: tools are explicit and side effects require confirmation.
+- No model provider or paid API is enabled by default.
 
 ## Requirements
 - Node.js 22+
 - Telegram bot token
 - Telegram numeric user ID allowlist
-- Optional OpenAI-compatible model endpoint and key (not required to boot)
+- Optional OpenAI-compatible model endpoint and key
 
 ## Environment
 See `.env.example`. Never commit real secrets.
@@ -32,7 +34,7 @@ npm run build
 npm start
 ```
 
-Persistent data is stored in `DATA_DIR` (default `/data`).
+Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent volume at this path before deployment.
 
 ## Commands
 - `/start` — assistant entry point
@@ -41,15 +43,16 @@ Persistent data is stored in `DATA_DIR` (default `/data`).
 - `/memories` — list saved memories
 - `/forget <id>` — delete one memory
 - `/remind <minutes> <text>` — create a reminder
-- `/tasks` — list pending reminders
+- `/tasks` — list pending reminders in this chat
 - `/cancel <id>` — cancel a reminder
+- `/reset` — clear this chat's short-term conversation history (does not delete long-term memory)
 
 ## Security
 - Only IDs in `TELEGRAM_ALLOWED_USER_IDS` can use the bot.
 - The HTTP server exposes only `/health`.
-- Model tools are not automatically granted shell or filesystem access.
-- Reminder and memory content is treated as untrusted data.
-- The app never logs tokens or model keys.
+- Model tools are an explicit allowlist; there is no shell, arbitrary URL fetch, or filesystem tool.
+- Memory and conversation data are stored on the persistent volume.
+- Do not expose the Telegram token or model key in GitHub or chat.
 
 ## Model setup
-Set `MODEL_BASE_URL`, `MODEL_API_KEY`, and `MODEL_NAME` only after choosing a provider. The bot remains useful for memory and reminders without a model configured.
+Set `MODEL_BASE_URL`, `MODEL_API_KEY`, and `MODEL_NAME` only after choosing a provider that supports OpenAI-compatible chat completions and function calling. The bot boots without a model, but natural-language conversation and tool use require one. No paid provider is configured by default.
