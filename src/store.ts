@@ -49,6 +49,16 @@ export class Store {
     });
   }
   listMemories(): MemoryEntry[] { return [...this.state.memories]; }
+  searchMemories(query: string): MemoryEntry[] {
+    const terms = query.toLocaleLowerCase('ru-RU').split(/\\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    return this.state.memories
+      .map(item => ({ item, score: terms.reduce((score, term) => score + (item.text.toLocaleLowerCase('ru-RU').includes(term) ? 1 : 0), 0) }))
+      .filter(result => result.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20)
+      .map(result => result.item);
+  }
   async deleteMemory(id: string): Promise<boolean> {
     return this.mutate(() => {
       const before = this.state.memories.length;
