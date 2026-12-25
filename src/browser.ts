@@ -10,7 +10,7 @@ function isPrivateIPv4(ip: string): boolean {
     (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
-async function assertPublicUrl(raw: string): Promise<URL> {
+export async function assertPublicUrl(raw: string): Promise<URL> {
   const url = new URL(raw);
   if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only HTTP and HTTPS pages are allowed');
   if (url.username || url.password) throw new Error('Credentials in URLs are not allowed');
