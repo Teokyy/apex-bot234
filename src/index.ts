@@ -44,22 +44,22 @@ bot.command('search', async ctx => {
   const query = ctx.match.trim();
   if (!query) return void await ctx.reply('Формат: /search ключевые слова');
   const results = store.searchMemories(query);
-  await ctx.reply(results.length ? results.map(item => `• [${item.id}] ${item.text}`).join('\\n') : 'Ничего не найдено в памяти.');
+  await ctx.reply(results.length ? results.map(item => `• [${item.id}] ${item.text}`).join('\n') : 'Ничего не найдено в памяти.');
 });
 bot.command('work', async ctx => {
   const items = store.listWorkItems(ctx.chat.id);
   const labels = { planned: 'план', in_progress: 'в работе', waiting: 'ожидание', completed: 'готово', cancelled: 'отменено' };
-  await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.title} — ${labels[item.status]}\\n  Цель: ${item.goal}\\n  Следующее: ${item.nextAction}`).join('\\n') : 'Активных проектов пока нет. Напиши мне, что нужно довести до результата.');
+  await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.title} — ${labels[item.status]}\n  Цель: ${item.goal}\n  Следующее: ${item.nextAction}`).join('\n') : 'Активных проектов пока нет. Напиши мне, что нужно довести до результата.');
 });
 bot.command('browser', async ctx => {
   const items = store.listBrowserJobs(ctx.chat.id);
   const labels = { awaiting_approval: 'ожидает подтверждения', approved: 'одобрено', running: 'выполняется', completed: 'готово', rejected: 'отклонено', failed: 'ошибка' };
-  await ctx.reply(items.length ? items.slice(0, 10).map(item => `• [${item.id}] ${labels[item.status]}\\n${item.url}`).join('\\n\\n') : 'Задач браузера пока нет.');
+  await ctx.reply(items.length ? items.slice(0, 10).map(item => `• [${item.id}] ${labels[item.status]}\n${item.url}`).join('\n\n') : 'Задач браузера пока нет.');
 });
 bot.command('computer', async ctx => {
   const items = store.listComputerActions(ctx.chat.id);
   const labels = { awaiting_approval: 'ожидает подтверждения', approved: 'одобрено (ожидает исполнитель)', running: 'выполняется', completed: 'готово', rejected: 'отклонено', failed: 'ошибка' };
-  await ctx.reply(items.length ? items.slice(0, 15).map(item => `• [${item.id}] ${labels[item.status]}\\n${item.instruction}`).join('\\n\\n') : 'Очередь действий с компьютером пуста.');
+  await ctx.reply(items.length ? items.slice(0, 15).map(item => `• [${item.id}] ${labels[item.status]}\n${item.instruction}`).join('\n\n') : 'Очередь действий с компьютером пуста.');
 });
 bot.command('approve', async ctx => {
   const id = ctx.match.trim();
@@ -67,7 +67,7 @@ bot.command('approve', async ctx => {
   const browser = await store.decideBrowserJob(ctx.chat.id, id, true);
   if (browser) return void await ctx.reply(`Одобрено. Облачный браузер откроет: ${browser.url}`);
   const item = await store.decideComputerAction(ctx.chat.id, id, true);
-  await ctx.reply(item ? `Одобрено: ${item.instruction}\\nИсполнитель графического рабочего стола пока не подключён.` : 'Заявка не найдена или уже обработана.');
+  await ctx.reply(item ? `Одобрено: ${item.instruction}\nИсполнитель графического рабочего стола пока не подключён.` : 'Заявка не найдена или уже обработана.');
 });
 bot.command('deny', async ctx => {
   const id = ctx.match.trim();
@@ -86,7 +86,7 @@ bot.command('status', async ctx => {
     `Напоминаний в ожидании: ${reminders.length}`,
     `Проектов и задач: ${store.listWorkItems(ctx.chat.id).filter(item => item.status !== 'completed' && item.status !== 'cancelled').length}`,
     'Хранилище: ' + config.dataDir
-  ].join('\\n'));
+  ].join('\n'));
 });
 bot.command('forget', async ctx => {
   const id = ctx.match.trim();
