@@ -117,3 +117,21 @@ describe('Ongoing work items', () => {
     assert.equal(restarted.listWorkItems(101)[0]?.title, 'TEOKY AI');
   });
 });
+
+describe('Computer action approvals', () => {
+  it('requires explicit approval and isolates requests by chat', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const item = await store.requestComputerAction(101, 'Open the browser and inspect a page');
+    assert.equal(item.status, 'awaiting_approval');
+    assert.equal(store.listComputerActions(202).length, 0);
+    const approved = await store.decideComputerAction(101, item.id, true);
+    assert.equal(approved?.status, 'approved');
+    assert.equal(await store.decideComputerAction(101, item.id, false), null);
+    const restarted = new Store(dir);
+    await restarted.init();
+    assert.equal(restarted.listComputerActions(101)[0]?.status, 'approved');
+  });
+});
