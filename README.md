@@ -44,6 +44,8 @@ Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent vo
 - `/search <words>` — search saved memories
 - `/status` — show assistant health and configuration
 - `/work` — list ongoing projects and next actions
+- `/computer` — list computer-use requests
+- `/approve <id>` / `/deny <id>` — approve or reject a computer-use request
 - `/forget <id>` — delete one memory
 - `/remind <minutes> <text>` — create a reminder
 - `/tasks` — list pending reminders in this chat
@@ -54,6 +56,7 @@ Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent vo
 - Only IDs in `TELEGRAM_ALLOWED_USER_IDS` can use the bot.
 - The bot only responds in private chats; group chats are ignored.
 - The HTTP server exposes only `/health`.
+- Computer-use requests are queued and require explicit approval; no desktop executor is connected yet.
 - Model tools are an explicit allowlist; there is no shell, arbitrary URL fetch, or filesystem tool.
 - Memory and conversation data are stored on the persistent volume.
 - Do not expose the Telegram token or model key in GitHub or chat.
