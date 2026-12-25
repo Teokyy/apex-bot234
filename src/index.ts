@@ -64,12 +64,16 @@ bot.command('computer', async ctx => {
 bot.command('approve', async ctx => {
   const id = ctx.match.trim();
   if (!id) return void await ctx.reply('Формат: /approve ID');
+  const browser = await store.decideBrowserJob(ctx.chat.id, id, true);
+  if (browser) return void await ctx.reply(`Одобрено. Облачный браузер откроет: ${browser.url}`);
   const item = await store.decideComputerAction(ctx.chat.id, id, true);
-  await ctx.reply(item ? `Одобрено: ${item.instruction}\\nИсполнитель пока не подключён — задача сохранена в очереди.` : 'Заявка не найдена или уже обработана.');
+  await ctx.reply(item ? `Одобрено: ${item.instruction}\\nИсполнитель графического рабочего стола пока не подключён.` : 'Заявка не найдена или уже обработана.');
 });
 bot.command('deny', async ctx => {
   const id = ctx.match.trim();
   if (!id) return void await ctx.reply('Формат: /deny ID');
+  const browser = await store.decideBrowserJob(ctx.chat.id, id, false);
+  if (browser) return void await ctx.reply('Задача браузера отклонена.');
   const item = await store.decideComputerAction(ctx.chat.id, id, false);
   await ctx.reply(item ? 'Действие отклонено.' : 'Заявка не найдена или уже обработана.');
 });
