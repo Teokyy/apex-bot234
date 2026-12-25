@@ -22,3 +22,13 @@ export interface WorkItem {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ComputerAction {
+  id: string;
+  chatId: number;
+  instruction: string;
+  status: 'awaiting_approval' | 'approved' | 'running' | 'completed' | 'rejected' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+  result?: string;
+}
