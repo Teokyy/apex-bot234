@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM mcr.microsoft.com/playwright:v1.56.1-noble AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
@@ -6,7 +6,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
 
-FROM node:22-alpine
+FROM mcr.microsoft.com/playwright:v1.56.1-noble
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package*.json ./
