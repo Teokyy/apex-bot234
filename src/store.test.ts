@@ -94,3 +94,26 @@ describe('Reminder failure state', () => {
     assert.equal(saved.reminders[0].status, 'failed');
   });
 });
+
+describe('Ongoing work items', () => {
+  it('persists work items, isolates chats and updates next action', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const item = await store.addWorkItem(101, {
+      title: 'TEOKY AI', goal: 'Build a proactive cloud assistant',
+      nextAction: 'Add persistent work tracking', priority: 'high'
+    });
+    assert.equal(store.listWorkItems(101).length, 1);
+    assert.equal(store.listWorkItems(202).length, 0);
+    const updated = await store.updateWorkItem(101, item.id, {
+      status: 'in_progress', nextAction: 'Implement scheduled agent runs'
+    });
+    assert.equal(updated?.status, 'in_progress');
+    assert.equal(updated?.nextAction, 'Implement scheduled agent runs');
+    const restarted = new Store(dir);
+    await restarted.init();
+    assert.equal(restarted.listWorkItems(101)[0]?.title, 'TEOKY AI');
+  });
+});
