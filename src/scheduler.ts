@@ -1,8 +1,10 @@
 import type { Bot } from 'grammy';
 import type { Store } from './store.js';
+import { inspectPublicPage } from './browser.js';
 
 export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
   let running = false;
+  let browserRunning = false;
   const timer = setInterval(async () => {
     if (running) return;
     running = true;
@@ -21,6 +23,28 @@ export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
       running = false;
     }
   }, 15_000);
+  const browserTimer = setInterval(async () => {
+    if (browserRunning) return;
+    browserRunning = true;
+    try {
+      const job = store.listApprovedBrowserJobs()[0];
+      if (!job) return;
+      await store.updateBrowserJob(job.chatId, job.id, { status: 'running' });
+      try {
+        const result = await inspectPublicPage(job.url);
+        await store.updateBrowserJob(job.chatId, job.id, { status: 'completed', title: result.title, text: result.text });
+        const message = `🌐 Готово: ${result.title || 'страница'}\\n${result.finalUrl}\\n\\n${result.text || 'Текст страницы не найден.'}`;
+        await bot.api.sendMessage(job.chatId, message.slice(0, 3900));
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'Browser task failed';
+        await store.updateBrowserJob(job.chatId, job.id, { status: 'failed', error: reason });
+        await bot.api.sendMessage(job.chatId, `Не удалось открыть страницу: ${reason}`).catch(() => undefined);
+      }
+    } finally {
+      browserRunning = false;
+    }
+  }, 3000);
   timer.unref();
+  browserTimer.unref();
   return timer;
 }
