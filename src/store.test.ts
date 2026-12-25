@@ -135,3 +135,21 @@ describe('Computer action approvals', () => {
     assert.equal(restarted.listComputerActions(101)[0]?.status, 'approved');
   });
 });
+
+describe('Browser jobs', () => {
+  it('requires approval, isolates chats and persists inspection results', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const job = await store.requestBrowserJob(101, 'https://example.com');
+    assert.equal(job.status, 'awaiting_approval');
+    assert.equal(store.listBrowserJobs(202).length, 0);
+    const approved = await store.decideBrowserJob(101, job.id, true);
+    assert.equal(approved?.status, 'approved');
+    await store.updateBrowserJob(101, job.id, { status: 'completed', title: 'Example', text: 'Example Domain' });
+    const restarted = new Store(dir);
+    await restarted.init();
+    assert.equal(restarted.listBrowserJobs(101)[0]?.title, 'Example');
+  });
+});
