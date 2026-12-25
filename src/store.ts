@@ -1,9 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { MemoryEntry, Reminder, StoreState, StoredMessage, WorkItem } from './types.js';
+import type { MemoryEntry, Reminder, StoreState, StoredMessage, WorkItem, ComputerAction } from './types.js';
 
-const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {}, workItems: [] });
+const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {}, workItems: [], computerActions: [] });
 
 export class Store {
   private readonly file: string;
@@ -20,7 +20,8 @@ export class Store {
         memories: Array.isArray(parsed.memories) ? parsed.memories : [],
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders.filter(item => Number.isSafeInteger(item.chatId)) : [],
         conversations: parsed.conversations && typeof parsed.conversations === 'object' ? parsed.conversations : {},
-        workItems: Array.isArray(parsed.workItems) ? parsed.workItems : []
+        workItems: Array.isArray(parsed.workItems) ? parsed.workItems : [],
+        computerActions: Array.isArray(parsed.computerActions) ? parsed.computerActions : []
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -110,6 +111,26 @@ export class Store {
       if (patch.status) item.status = patch.status;
       if (patch.nextAction !== undefined) item.nextAction = patch.nextAction.trim();
       if (patch.priority) item.priority = patch.priority;
+      item.updatedAt = new Date().toISOString();
+      return item;
+    });
+  }
+  listComputerActions(chatId: number): ComputerAction[] {
+    return this.state.computerActions.filter(item => item.chatId === chatId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async requestComputerAction(chatId: number, instruction: string): Promise<ComputerAction> {
+    return this.mutate(() => {
+      const now = new Date().toISOString();
+      const item: ComputerAction = { id: randomUUID().slice(0, 8), chatId, instruction: instruction.trim(), status: 'awaiting_approval', createdAt: now, updatedAt: now };
+      this.state.computerActions.unshift(item);
+      return item;
+    });
+  }
+  async decideComputerAction(chatId: number, id: string, approve: boolean): Promise<ComputerAction | null> {
+    return this.mutate(() => {
+      const item = this.state.computerActions.find(entry => entry.chatId === chatId && entry.id === id && entry.status === 'awaiting_approval');
+      if (!item) return null;
+      item.status = approve ? 'approved' : 'rejected';
       item.updatedAt = new Date().toISOString();
       return item;
     });
