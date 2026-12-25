@@ -14,9 +14,10 @@ const model = new ModelClient(config.modelBaseUrl, config.modelApiKey, config.mo
 bot.use(async (ctx, next) => {
   const id = ctx.from?.id;
   if (!id || !config.allowedUserIds.has(id)) {
-    if (ctx.chat) await ctx.reply('Доступ закрыт.');
+    if (ctx.chat?.type === 'private') await ctx.reply('Доступ закрыт.');
     return;
   }
+  if (ctx.chat?.type !== 'private') return;
   await next();
 });
 
