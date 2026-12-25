@@ -26,7 +26,7 @@ bot.command('help', async ctx => ctx.reply([
   'Команды TEOKY AI:',
   '/remember текст — сохранить в память', '/memories — показать память', '/search слова — найти в памяти', '/forget ID — удалить запись',
   '/remind минуты текст — создать напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
-  '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '',
+  '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '/computer — очередь действий с компьютером', '/approve ID — одобрить действие', '/deny ID — отклонить действие', '',
   model.enabled ? 'AI-модель настроена.' : 'AI-модель не подключена. Память и напоминания работают.'
 ].join('\n')));
 
@@ -50,6 +50,23 @@ bot.command('work', async ctx => {
   const items = store.listWorkItems(ctx.chat.id);
   const labels = { planned: 'план', in_progress: 'в работе', waiting: 'ожидание', completed: 'готово', cancelled: 'отменено' };
   await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.title} — ${labels[item.status]}\\n  Цель: ${item.goal}\\n  Следующее: ${item.nextAction}`).join('\\n') : 'Активных проектов пока нет. Напиши мне, что нужно довести до результата.');
+});
+bot.command('computer', async ctx => {
+  const items = store.listComputerActions(ctx.chat.id);
+  const labels = { awaiting_approval: 'ожидает подтверждения', approved: 'одобрено (ожидает исполнитель)', running: 'выполняется', completed: 'готово', rejected: 'отклонено', failed: 'ошибка' };
+  await ctx.reply(items.length ? items.slice(0, 15).map(item => `• [${item.id}] ${labels[item.status]}\\n${item.instruction}`).join('\\n\\n') : 'Очередь действий с компьютером пуста.');
+});
+bot.command('approve', async ctx => {
+  const id = ctx.match.trim();
+  if (!id) return void await ctx.reply('Формат: /approve ID');
+  const item = await store.decideComputerAction(ctx.chat.id, id, true);
+  await ctx.reply(item ? `Одобрено: ${item.instruction}\\nИсполнитель пока не подключён — задача сохранена в очереди.` : 'Заявка не найдена или уже обработана.');
+});
+bot.command('deny', async ctx => {
+  const id = ctx.match.trim();
+  if (!id) return void await ctx.reply('Формат: /deny ID');
+  const item = await store.decideComputerAction(ctx.chat.id, id, false);
+  await ctx.reply(item ? 'Действие отклонено.' : 'Заявка не найдена или уже обработана.');
 });
 bot.command('status', async ctx => {
   const reminders = store.listPendingReminders(ctx.chat.id);
@@ -136,6 +153,12 @@ bot.on('message:text', async ctx => {
               break;
             }
             case 'list_work_items': result = store.listWorkItems(ctx.chat.id); break;
+            case 'request_computer_action': {
+              if (typeof args.instruction !== 'string' || !args.instruction.trim() || args.instruction.length > 2000) throw new Error('instruction must be 1-2000 characters');
+              const item = await store.requestComputerAction(ctx.chat.id, args.instruction);
+              result = { queued: true, requiresUserApproval: true, id: item.id, status: item.status };
+              break;
+            }
             case 'update_work_item': {
               if (typeof args.id !== 'string') throw new Error('id required');
               const allowed = ['planned', 'in_progress', 'waiting', 'completed', 'cancelled'];
