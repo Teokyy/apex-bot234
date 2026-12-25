@@ -81,15 +81,23 @@ export class Store {
       return this.state.memories.length !== before;
     });
   }
-  async addReminder(text: string, dueAt: Date, chatId: number): Promise<Reminder> {
+  async addReminder(text: string, dueAt: Date, chatId: number, intervalMinutes?: number): Promise<Reminder> {
     return this.mutate(() => {
-      const item: Reminder = { id: randomUUID().slice(0, 8), chatId, text: text.trim(), dueAt: dueAt.toISOString(), createdAt: new Date().toISOString(), status: 'pending' };
+      const item: Reminder = { id: randomUUID().slice(0, 8), chatId, text: text.trim(), dueAt: dueAt.toISOString(), createdAt: new Date().toISOString(), status: 'pending', ...(intervalMinutes ? { intervalMinutes } : {}) };
       this.state.reminders.push(item);
       return item;
     });
   }
   listPendingReminders(chatId?: number): Reminder[] {
     return this.state.reminders.filter(item => item.status === 'pending' && (chatId === undefined || item.chatId === chatId)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  }
+  async rescheduleReminder(id: string, nextDueAt: Date, chatId: number): Promise<boolean> {
+    return this.mutate(() => {
+      const item = this.state.reminders.find(reminder => reminder.id === id && reminder.chatId === chatId && reminder.status === 'pending' && reminder.intervalMinutes);
+      if (!item) return false;
+      item.dueAt = nextDueAt.toISOString();
+      return true;
+    });
   }
   async setReminderStatus(id: string, status: Reminder['status'], chatId?: number): Promise<boolean> {
     return this.mutate(() => {
