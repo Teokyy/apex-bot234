@@ -171,3 +171,30 @@ describe('Browser job recovery', () => {
     assert.equal(restarted.listBrowserJobs(101)[0]?.status, 'approved');
   });
 });
+
+
+describe('Recurring reminders', () => {
+  it('reschedules after delivery and can be cancelled', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const item = await store.addReminder('Check project', new Date(Date.now() - 1000), 123456, 30);
+    assert.equal(item.intervalMinutes, 30);
+    const next = new Date(Date.now() + 30 * 60_000);
+    assert.equal(await store.rescheduleReminder(item.id, next, 123456), true);
+    assert.equal(store.listPendingReminders(123456).length, 1);
+    assert.equal(store.listPendingReminders(123456)[0]?.dueAt, next.toISOString());
+    assert.equal(await store.setReminderStatus(item.id, 'cancelled', 123456), true);
+    assert.equal(store.listPendingReminders(123456).length, 0);
+  });
+
+  it('does not reschedule a one-time reminder', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const item = await store.addReminder('One time', new Date(), 123456);
+    assert.equal(await store.rescheduleReminder(item.id, new Date(Date.now() + 60_000), 123456), false);
+  });
+});
