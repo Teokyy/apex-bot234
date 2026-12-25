@@ -1,9 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { MemoryEntry, Reminder, StoreState, StoredMessage, WorkItem, ComputerAction } from './types.js';
+import type { MemoryEntry, Reminder, StoreState, StoredMessage, WorkItem, ComputerAction, BrowserJob } from './types.js';
 
-const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {}, workItems: [], computerActions: [] });
+const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {}, workItems: [], computerActions: [], browserJobs: [] });
 
 export class Store {
   private readonly file: string;
@@ -21,7 +21,8 @@ export class Store {
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders.filter(item => Number.isSafeInteger(item.chatId)) : [],
         conversations: parsed.conversations && typeof parsed.conversations === 'object' ? parsed.conversations : {},
         workItems: Array.isArray(parsed.workItems) ? parsed.workItems : [],
-        computerActions: Array.isArray(parsed.computerActions) ? parsed.computerActions : []
+        computerActions: Array.isArray(parsed.computerActions) ? parsed.computerActions : [],
+        browserJobs: Array.isArray(parsed.browserJobs) ? parsed.browserJobs : []
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -134,6 +135,37 @@ export class Store {
       item.updatedAt = new Date().toISOString();
       return item;
     });
+  }
+  listBrowserJobs(chatId: number): BrowserJob[] {
+    return this.state.browserJobs.filter(item => item.chatId === chatId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async requestBrowserJob(chatId: number, url: string): Promise<BrowserJob> {
+    return this.mutate(() => {
+      const now = new Date().toISOString();
+      const item: BrowserJob = { id: randomUUID().slice(0, 8), chatId, url, status: 'awaiting_approval', createdAt: now, updatedAt: now };
+      this.state.browserJobs.unshift(item);
+      return item;
+    });
+  }
+  async decideBrowserJob(chatId: number, id: string, approve: boolean): Promise<BrowserJob | null> {
+    return this.mutate(() => {
+      const item = this.state.browserJobs.find(entry => entry.chatId === chatId && entry.id === id && entry.status === 'awaiting_approval');
+      if (!item) return null;
+      item.status = approve ? 'approved' : 'rejected';
+      item.updatedAt = new Date().toISOString();
+      return item;
+    });
+  }
+  async updateBrowserJob(chatId: number, id: string, patch: Partial<Pick<BrowserJob, 'status' | 'title' | 'text' | 'error'>>): Promise<BrowserJob | null> {
+    return this.mutate(() => {
+      const item = this.state.browserJobs.find(entry => entry.chatId === chatId && entry.id === id);
+      if (!item) return null;
+      Object.assign(item, patch, { updatedAt: new Date().toISOString() });
+      return item;
+    });
+  }
+  listApprovedBrowserJobs(): BrowserJob[] {
+    return this.state.browserJobs.filter(item => item.status === 'approved').sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
   async appendConversation(chatId: number, message: StoredMessage): Promise<void> {
     await this.mutate(() => {
