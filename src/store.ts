@@ -1,9 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { MemoryEntry, Reminder, StoreState, StoredMessage } from './types.js';
+import type { MemoryEntry, Reminder, StoreState, StoredMessage, WorkItem } from './types.js';
 
-const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {} });
+const emptyState = (): StoreState => ({ memories: [], reminders: [], conversations: {}, workItems: [] });
 
 export class Store {
   private readonly file: string;
@@ -19,7 +19,8 @@ export class Store {
       this.state = {
         memories: Array.isArray(parsed.memories) ? parsed.memories : [],
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders.filter(item => Number.isSafeInteger(item.chatId)) : [],
-        conversations: parsed.conversations && typeof parsed.conversations === 'object' ? parsed.conversations : {}
+        conversations: parsed.conversations && typeof parsed.conversations === 'object' ? parsed.conversations : {},
+        workItems: Array.isArray(parsed.workItems) ? parsed.workItems : []
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -82,6 +83,35 @@ export class Store {
       if (!item) return false;
       item.status = status;
       return true;
+    });
+  }
+  listWorkItems(chatId: number): WorkItem[] {
+    return this.state.workItems.filter(item => item.chatId === chatId).sort((a, b) => {
+      const priority = { high: 0, normal: 1, low: 2 };
+      return priority[a.priority] - priority[b.priority] || b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }
+  async addWorkItem(chatId: number, input: { title: string; goal: string; nextAction: string; priority?: WorkItem['priority'] }): Promise<WorkItem> {
+    return this.mutate(() => {
+      const now = new Date().toISOString();
+      const item: WorkItem = {
+        id: randomUUID().slice(0, 8), chatId, title: input.title.trim(), goal: input.goal.trim(),
+        status: 'planned', nextAction: input.nextAction.trim(), priority: input.priority ?? 'normal',
+        createdAt: now, updatedAt: now
+      };
+      this.state.workItems.unshift(item);
+      return item;
+    });
+  }
+  async updateWorkItem(chatId: number, id: string, patch: Partial<Pick<WorkItem, 'status' | 'nextAction' | 'priority'>>): Promise<WorkItem | null> {
+    return this.mutate(() => {
+      const item = this.state.workItems.find(entry => entry.id === id && entry.chatId === chatId);
+      if (!item) return null;
+      if (patch.status) item.status = patch.status;
+      if (patch.nextAction !== undefined) item.nextAction = patch.nextAction.trim();
+      if (patch.priority) item.priority = patch.priority;
+      item.updatedAt = new Date().toISOString();
+      return item;
     });
   }
   async appendConversation(chatId: number, message: StoredMessage): Promise<void> {
