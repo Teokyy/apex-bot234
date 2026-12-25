@@ -2,7 +2,7 @@ import type { Bot } from 'grammy';
 import type { Store } from './store.js';
 import { inspectPublicPage } from './browser.js';
 
-export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
+export function startScheduler(bot: Bot, store: Store): () => void {
   let running = false;
   let browserRunning = false;
   const timer = setInterval(async () => {
@@ -47,5 +47,5 @@ export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
   }, 3000);
   timer.unref();
   browserTimer.unref();
-  return timer;
+  return () => { clearInterval(timer); clearInterval(browserTimer); };
 }
