@@ -7,7 +7,7 @@ This is a clean rebuild on branch `teoky-ai`. The legacy project remains untouch
 ## Current scope
 - Telegram bot protected by a numeric user allowlist.
 - Persistent long-term memory and per-chat conversation history under `/data`.
-- One-time reminders with persistent scheduling and Telegram delivery; failed deliveries are marked and are not retried indefinitely.
+- One-time and recurring reminders with persistent scheduling, Telegram delivery, and cancellation; failed deliveries are marked and are not retried indefinitely.
 - OpenAI-compatible chat-completions adapter with function calling.
 - Built-in tools for saving/searching memory, creating/listing/cancelling reminders, and tracking ongoing projects with goals, statuses, priorities, and next actions.
 - Health endpoint for cloud hosting.
@@ -49,7 +49,8 @@ Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent vo
 - `/computer` — list computer-use requests
 - `/approve <id>` / `/deny <id>` — approve or reject a computer-use request
 - `/forget <id>` — delete one memory
-- `/remind <minutes> <text>` — create a reminder
+- `/remind <minutes> <text>` — create a one-time reminder
+- `/repeat <minutes> <text>` — create a recurring reminder; cancel it with `/cancel <id>`
 - `/tasks` — list pending reminders in this chat
 - `/cancel <id>` — cancel a reminder
 - `/reset` — clear this chat's short-term conversation history (does not delete long-term memory)
