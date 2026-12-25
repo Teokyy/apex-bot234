@@ -33,3 +33,15 @@ export interface ComputerAction {
   updatedAt: string;
   result?: string;
 }
+
+export interface BrowserJob {
+  id: string;
+  chatId: number;
+  url: string;
+  status: 'awaiting_approval' | 'approved' | 'running' | 'completed' | 'rejected' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+  title?: string;
+  text?: string;
+  error?: string;
+}
