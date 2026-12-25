@@ -10,6 +10,7 @@ export interface StoreState {
   conversations: Record<string, StoredMessage[]>;
   workItems: WorkItem[];
   computerActions: ComputerAction[];
+  browserJobs: BrowserJob[];
 }
 
 export interface WorkItem {
