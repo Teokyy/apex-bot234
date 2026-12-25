@@ -26,7 +26,7 @@ bot.command('help', async ctx => ctx.reply([
   'Команды TEOKY AI:',
   '/remember текст — сохранить в память', '/memories — показать память', '/search слова — найти в памяти', '/forget ID — удалить запись',
   '/remind минуты текст — создать напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
-  '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '/computer — очередь действий с компьютером', '/approve ID — одобрить действие', '/deny ID — отклонить действие', '/browser — задачи браузера', '',
+  '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '/computer — очередь действий с компьютером', '/approve ID — одобрить действие', '/deny ID — отклонить действие', '/browser — задачи браузера', '/inspect URL — запросить просмотр публичной страницы', '',
   model.enabled ? 'AI-модель настроена.' : 'AI-модель не подключена. Память и напоминания работают.'
 ].join('\n')));
 
@@ -50,6 +50,20 @@ bot.command('work', async ctx => {
   const items = store.listWorkItems(ctx.chat.id);
   const labels = { planned: 'план', in_progress: 'в работе', waiting: 'ожидание', completed: 'готово', cancelled: 'отменено' };
   await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.title} — ${labels[item.status]}\n  Цель: ${item.goal}\n  Следующее: ${item.nextAction}`).join('\n') : 'Активных проектов пока нет. Напиши мне, что нужно довести до результата.');
+});
+bot.command('inspect', async ctx => {
+  const raw = ctx.match.trim();
+  if (!raw) return void await ctx.reply('Формат: /inspect https://example.com');
+  if (raw.length > 2048) return void await ctx.reply('Ссылка слишком длинная.');
+  let url: URL;
+  try { url = new URL(raw); } catch { return void await ctx.reply('Нужна полная ссылка, начинающаяся с https:// или http://'); }
+  if (!['http:', 'https:'].includes(url.protocol)) return void await ctx.reply('Разрешены только HTTP и HTTPS.');
+  try {
+    const job = await store.requestBrowserJob(ctx.chat.id, url.toString());
+    await ctx.reply(`Запрос на просмотр страницы создан. Подтверди: /approve ${job.id}\nОтклонить: /deny ${job.id}`);
+  } catch {
+    await ctx.reply('Не удалось создать задачу браузера.');
+  }
 });
 bot.command('browser', async ctx => {
   const items = store.listBrowserJobs(ctx.chat.id);
