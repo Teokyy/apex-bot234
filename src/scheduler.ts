@@ -34,6 +34,7 @@ export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
         const result = await inspectPublicPage(job.url);
         await store.updateBrowserJob(job.chatId, job.id, { status: 'completed', title: result.title, text: result.text });
         const message = `🌐 Готово: ${result.title || 'страница'}\\n${result.finalUrl}\\n\\n${result.text || 'Текст страницы не найден.'}`;
+        await store.appendConversation(job.chatId, { role: 'assistant', content: message, createdAt: new Date().toISOString() });
         await bot.api.sendMessage(job.chatId, message.slice(0, 3900));
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'Browser task failed';
