@@ -59,10 +59,17 @@ Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent vo
 - The bot only responds in private chats; group chats are ignored.
 - The HTTP server exposes only `/health`.
 - Computer-use requests are queued and require explicit approval; a graphical desktop executor is not connected yet.
-- Approved browser jobs run in an isolated headless Chromium instance and only inspect public pages (no form submissions or clicks). Private-network destinations are blocked. This is a read-only browser, not a general computer-use executor.
+- Approved browser jobs run in a fresh headless Chromium instance and only inspect public pages (no form submissions or clicks). Requests are checked for public HTTP(S) destinations, local/private IPv4 and IPv6 ranges are blocked, popups and downloads are disabled, and each inspection has a request-count limit. This is defense-in-depth, not a complete network sandbox: DNS rebinding and infrastructure-level egress risks still require network-layer controls. Do not expose this browser to untrusted users or sensitive internal networks.
 - Model tools are an explicit allowlist; there is no shell, arbitrary URL fetch, or filesystem tool.
 - Memory and conversation data are stored on the persistent volume.
 - Do not expose the Telegram token or model key in GitHub or chat.
 
 ## Model setup
 Set `MODEL_BASE_URL`, `MODEL_API_KEY`, and `MODEL_NAME` only after choosing a provider that supports OpenAI-compatible chat completions and function calling. The bot boots without a model, but natural-language conversation and tool use require one. No paid provider is configured by default.
+
+## Browser execution and recovery
+
+- Browser jobs require an explicit approval in Telegram before execution.
+- A job interrupted while Chromium is running is returned to the approved queue on process restart.
+- The scheduler stops both polling timers during graceful shutdown.
+- Browser inspection is read-only. It does not click buttons, submit forms, download files, or control a desktop.
