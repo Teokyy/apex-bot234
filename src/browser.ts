@@ -45,7 +45,7 @@ export async function inspectPublicPage(rawUrl: string): Promise<{ title: string
     await page.goto(rawUrl, { waitUntil: 'domcontentloaded', timeout: 25_000 });
     await page.waitForTimeout(1200);
     const title = (await page.title()).slice(0, 300);
-    const text = (await page.locator('body').innerText({ timeout: 5000 }).catch(() => '')).replace(/\\s+/g, ' ').slice(0, 12_000);
+    const text = (await page.locator('body').innerText({ timeout: 5000 }).catch(() => '')).replace(/\s+/g, ' ').slice(0, 12_000);
     return { title, text, finalUrl: page.url() };
   } finally {
     await browser.close();
