@@ -80,3 +80,17 @@ describe('Memory search', () => {
     assert.equal(results[0]?.text, 'Apex business monthly rent and expenses');
   });
 });
+
+describe('Reminder failure state', () => {
+  it('does not keep failed deliveries in the pending queue', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const store = new Store(dir);
+    await store.init();
+    const reminder = await store.addReminder('Delivery test', new Date(Date.now() - 1000), 123456);
+    assert.equal(await store.setReminderStatus(reminder.id, 'failed', 123456), true);
+    assert.equal(store.listPendingReminders(123456).length, 0);
+    const saved = JSON.parse(await readFile(join(dir, 'teoky-ai.json'), 'utf8'));
+    assert.equal(saved.reminders[0].status, 'failed');
+  });
+});
