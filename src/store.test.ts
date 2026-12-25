@@ -153,3 +153,21 @@ describe('Browser jobs', () => {
     assert.equal(restarted.listBrowserJobs(101)[0]?.title, 'Example');
   });
 });
+
+
+describe('Browser job recovery', () => {
+  it('re-queues a browser job interrupted by a process restart', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'teoky-ai-'));
+    dirs.push(dir);
+    const first = new Store(dir);
+    await first.init();
+    const job = await first.requestBrowserJob(101, 'https://example.com');
+    await first.decideBrowserJob(101, job.id, true);
+    await first.updateBrowserJob(101, job.id, { status: 'running' });
+
+    const restarted = new Store(dir);
+    await restarted.init();
+    assert.equal(restarted.listApprovedBrowserJobs().length, 1);
+    assert.equal(restarted.listBrowserJobs(101)[0]?.status, 'approved');
+  });
+});
