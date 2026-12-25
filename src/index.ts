@@ -25,7 +25,7 @@ bot.command('start', async ctx => ctx.reply('TEOKY AI на связи. Памя�
 bot.command('help', async ctx => ctx.reply([
   'Команды TEOKY AI:',
   '/remember текст — сохранить в память', '/memories — показать память', '/search слова — найти в памяти', '/forget ID — удалить запись',
-  '/remind минуты текст — создать напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
+  '/remind минуты текст — разовое напоминание', '/repeat минуты текст — повторять напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
   '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '/computer — очередь действий с компьютером', '/approve ID — одобрить действие', '/deny ID — отклонить действие', '/browser — задачи браузера', '/inspect URL — запросить просмотр публичной страницы', '',
   model.enabled ? 'AI-модель настроена.' : 'AI-модель не подключена. Память и напоминания работают.'
 ].join('\n')));
@@ -113,9 +113,15 @@ bot.command('remind', async ctx => {
   const item = await store.addReminder(parsed.text, new Date(Date.now() + parsed.minutes * 60_000), ctx.chat.id);
   await ctx.reply(`Поставил на ${new Date(item.dueAt).toLocaleString('ru-RU')}. ID: ${item.id}`);
 });
+bot.command('repeat', async ctx => {
+  const parsed = parseReminderCommand(ctx.match);
+  if (!parsed) return void await ctx.reply('Формат: /repeat 60 проверить сервер. Повтор от 1 минуты до года.');
+  const item = await store.addReminder(parsed.text, new Date(Date.now() + parsed.minutes * 60_000), ctx.chat.id, parsed.minutes);
+  await ctx.reply(`Повторяющееся напоминание создано: каждые ${parsed.minutes} мин. Первый раз — ${new Date(item.dueAt).toLocaleString('ru-RU')}. ID: ${item.id}\nОстановить: /cancel ${item.id}`);
+});
 bot.command('tasks', async ctx => {
   const items = store.listPendingReminders(ctx.chat.id);
-  await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${new Date(item.dueAt).toLocaleString('ru-RU')} — ${item.text}`).join('\n') : 'Активных напоминаний нет.');
+  await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${new Date(item.dueAt).toLocaleString('ru-RU')} — ${item.text}${item.intervalMinutes ? ` (повтор каждые ${item.intervalMinutes} мин.)` : ''}`).join('\n') : 'Активных напоминаний нет.');
 });
 bot.command('cancel', async ctx => {
   const id = ctx.match.trim();
@@ -163,7 +169,9 @@ bot.on('message:text', async ctx => {
               if (typeof args.text !== 'string' || !args.text.trim() || !Number.isInteger(args.delay_minutes)) throw new Error('invalid reminder');
               const minutes = Number(args.delay_minutes);
               if (minutes < 1 || minutes > 525600) throw new Error('delay out of range');
-              const item = await store.addReminder(args.text, new Date(Date.now() + minutes * 60_000), ctx.chat.id);
+              const interval = args.interval_minutes === undefined ? undefined : Number(args.interval_minutes);
+              if (interval !== undefined && (!Number.isInteger(interval) || interval < 1 || interval > 525600)) throw new Error('interval out of range');
+              const item = await store.addReminder(args.text, new Date(Date.now() + minutes * 60_000), ctx.chat.id, interval);
               result = { created: true, id: item.id, dueAt: item.dueAt };
               break;
             }
