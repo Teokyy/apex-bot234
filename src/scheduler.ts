@@ -14,6 +14,7 @@ export function startScheduler(bot: Bot, store: Store): NodeJS.Timeout {
           await store.setReminderStatus(reminder.id, 'sent', reminder.chatId);
         } catch (error) {
           console.error('Reminder delivery failed:', error instanceof Error ? error.message : 'unknown error');
+          await store.setReminderStatus(reminder.id, 'failed', reminder.chatId);
         }
       }
     } finally {
