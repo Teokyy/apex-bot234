@@ -26,7 +26,7 @@ bot.command('help', async ctx => ctx.reply([
   'Команды TEOKY AI:',
   '/remember текст — сохранить в память', '/memories — показать память', '/search слова — найти в памяти', '/forget ID — удалить запись',
   '/remind минуты текст — создать напоминание', '/tasks — список напоминаний', '/cancel ID — отменить напоминание',
-  '/reset — очистить контекст диалога', '/status — состояние ассистента', '',
+  '/reset — очистить контекст диалога', '/status — состояние ассистента', '/work — текущие проекты и задачи', '',
   model.enabled ? 'AI-модель настроена.' : 'AI-модель не подключена. Память и напоминания работают.'
 ].join('\n')));
 
@@ -46,6 +46,11 @@ bot.command('search', async ctx => {
   const results = store.searchMemories(query);
   await ctx.reply(results.length ? results.map(item => `• [${item.id}] ${item.text}`).join('\\n') : 'Ничего не найдено в памяти.');
 });
+bot.command('work', async ctx => {
+  const items = store.listWorkItems(ctx.chat.id);
+  const labels = { planned: 'план', in_progress: 'в работе', waiting: 'ожидание', completed: 'готово', cancelled: 'отменено' };
+  await ctx.reply(items.length ? items.map(item => `• [${item.id}] ${item.title} — ${labels[item.status]}\\n  Цель: ${item.goal}\\n  Следующее: ${item.nextAction}`).join('\\n') : 'Активных проектов пока нет. Напиши мне, что нужно довести до результата.');
+});
 bot.command('status', async ctx => {
   const reminders = store.listPendingReminders(ctx.chat.id);
   await ctx.reply([
@@ -53,6 +58,7 @@ bot.command('status', async ctx => {
     `Модель: ${model.enabled ? 'настроена' : 'не подключена'}`,
     `Записей памяти: ${store.listMemories().length}`,
     `Напоминаний в ожидании: ${reminders.length}`,
+    `Проектов и задач: ${store.listWorkItems(ctx.chat.id).filter(item => item.status !== 'completed' && item.status !== 'cancelled').length}`,
     'Хранилище: ' + config.dataDir
   ].join('\\n'));
 });
@@ -122,6 +128,27 @@ bot.on('message:text', async ctx => {
               break;
             }
             case 'list_reminders': result = store.listPendingReminders(ctx.chat.id); break;
+            case 'create_work_item': {
+              if (typeof args.title !== 'string' || !args.title.trim() || typeof args.goal !== 'string' || !args.goal.trim() || typeof args.next_action !== 'string' || !args.next_action.trim()) throw new Error('title, goal and next_action are required');
+              const priority = args.priority === 'high' || args.priority === 'low' ? args.priority : 'normal';
+              const item = await store.addWorkItem(ctx.chat.id, { title: args.title, goal: args.goal, nextAction: args.next_action, priority });
+              result = { created: true, item };
+              break;
+            }
+            case 'list_work_items': result = store.listWorkItems(ctx.chat.id); break;
+            case 'update_work_item': {
+              if (typeof args.id !== 'string') throw new Error('id required');
+              const allowed = ['planned', 'in_progress', 'waiting', 'completed', 'cancelled'];
+              if (args.status !== undefined && (typeof args.status !== 'string' || !allowed.includes(args.status))) throw new Error('invalid status');
+              if (args.next_action !== undefined && typeof args.next_action !== 'string') throw new Error('invalid next_action');
+              if (args.priority !== undefined && !['low', 'normal', 'high'].includes(String(args.priority))) throw new Error('invalid priority');
+              result = { updated: await store.updateWorkItem(ctx.chat.id, args.id, {
+                ...(args.status ? { status: args.status as 'planned' | 'in_progress' | 'waiting' | 'completed' | 'cancelled' } : {}),
+                ...(typeof args.next_action === 'string' ? { nextAction: args.next_action } : {}),
+                ...(args.priority ? { priority: args.priority as 'low' | 'normal' | 'high' } : {})
+              }) };
+              break;
+            }
             case 'cancel_reminder': {
               if (typeof args.id !== 'string') throw new Error('id required');
               result = { cancelled: await store.setReminderStatus(args.id, 'cancelled', ctx.chat.id) };
