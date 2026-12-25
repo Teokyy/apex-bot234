@@ -27,7 +27,19 @@ export class Store {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       await this.persist();
+      return;
     }
+    // A process can be killed while Chromium is inspecting a page. Re-queue
+    // those jobs after restart instead of leaving them stuck in `running`.
+    let recovered = false;
+    for (const job of this.state.browserJobs) {
+      if (job.status === 'running') {
+        job.status = 'approved';
+        job.updatedAt = new Date().toISOString();
+        recovered = true;
+      }
+    }
+    if (recovered) await this.persist();
   }
 
   private async persist(): Promise<void> {
