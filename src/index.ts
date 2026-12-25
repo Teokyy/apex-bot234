@@ -232,11 +232,12 @@ const server = createServer((req, res) => {
   res.writeHead(404); res.end();
 });
 server.listen(config.port, '0.0.0.0');
-startScheduler(bot, store);
+const stopScheduler = startScheduler(bot, store);
 bot.catch(error => console.error('Telegram update failed:', error.error instanceof Error ? error.error.message : 'unknown error'));
 await bot.start();
 
 const shutdown = () => {
+  stopScheduler();
   bot.stop();
   server.close();
 };
