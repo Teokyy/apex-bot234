@@ -9,6 +9,7 @@ export interface StoreState {
   reminders: Reminder[];
   conversations: Record<string, StoredMessage[]>;
   workItems: WorkItem[];
+  computerActions: ComputerAction[];
 }
 
 export interface WorkItem {
