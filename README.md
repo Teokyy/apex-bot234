@@ -9,7 +9,7 @@ This is a clean rebuild on branch `teoky-ai`. The legacy project remains untouch
 - Persistent long-term memory and per-chat conversation history under `/data`.
 - One-time reminders with persistent scheduling and Telegram delivery; failed deliveries are marked and are not retried indefinitely.
 - OpenAI-compatible chat-completions adapter with function calling.
-- Built-in tools for saving/searching memory and creating/listing/cancelling reminders.
+- Built-in tools for saving/searching memory, creating/listing/cancelling reminders, and tracking ongoing projects with goals, statuses, priorities, and next actions.
 - Health endpoint for cloud hosting.
 - No model provider or paid API is enabled by default.
 
@@ -43,6 +43,7 @@ Persistent data is stored in `DATA_DIR` (default `/data`). Mount a persistent vo
 - `/memories` — list saved memories
 - `/search <words>` — search saved memories
 - `/status` — show assistant health and configuration
+- `/work` — list ongoing projects and next actions
 - `/forget <id>` — delete one memory
 - `/remind <minutes> <text>` — create a reminder
 - `/tasks` — list pending reminders in this chat
