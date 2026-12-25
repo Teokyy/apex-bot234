@@ -9,3 +9,15 @@ export interface StoreState {
   reminders: Reminder[];
   conversations: Record<string, StoredMessage[]>;
 }
+
+export interface WorkItem {
+  id: string;
+  chatId: number;
+  title: string;
+  goal: string;
+  status: 'planned' | 'in_progress' | 'waiting' | 'completed' | 'cancelled';
+  nextAction: string;
+  priority: 'low' | 'normal' | 'high';
+  createdAt: string;
+  updatedAt: string;
+}
