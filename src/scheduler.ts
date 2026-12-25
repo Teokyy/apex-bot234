@@ -13,7 +13,12 @@ export function startScheduler(bot: Bot, store: Store): () => void {
       for (const reminder of due) {
         try {
           await bot.api.sendMessage(reminder.chatId, `⏰ Напоминание\n\n${reminder.text}`);
-          await store.setReminderStatus(reminder.id, 'sent', reminder.chatId);
+          if (reminder.intervalMinutes) {
+            // Schedule from delivery time to avoid a burst of missed occurrences after downtime.
+            await store.rescheduleReminder(reminder.id, new Date(Date.now() + reminder.intervalMinutes * 60_000), reminder.chatId);
+          } else {
+            await store.setReminderStatus(reminder.id, 'sent', reminder.chatId);
+          }
         } catch (error) {
           console.error('Reminder delivery failed:', error instanceof Error ? error.message : 'unknown error');
           await store.setReminderStatus(reminder.id, 'failed', reminder.chatId);
